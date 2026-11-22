@@ -1,0 +1,2 @@
+# Saltos de línea LF en todos los sistemas (coincide con .editorconfig)
+* text=auto eol=lf

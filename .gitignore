@@ -1,0 +1,49 @@
+# Dependencias (pnpm workspaces)
+node_modules/
+.pnpm-store/
+.pnpm-debug.log*
+
+# Build (NestJS, Vite, TypeScript)
+dist/
+/build/
+.vite/
+*.tsbuildinfo
+
+# Tests (Jest, Vitest, Cucumber.js)
+coverage/
+/reports/
+.nyc_output/
+
+# Variables de entorno y secretos (Mongo, Redis, Atlas)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Docker local (Mongo y Redis)
+docker-compose.override.yml
+/data/
+mongo-data/
+redis-data/
+
+# Python (scripts de Spec Kit en .specify/)
+__pycache__/
+*.pyc
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Editor y sistema
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Claude Code (solo lo local; los comandos y skills se commitean)
+.claude/settings.local.json
+.claude/worktrees/

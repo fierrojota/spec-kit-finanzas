@@ -1,0 +1,514 @@
+openapi: 3.1.0
+info:
+  title: spec-kit-finanzas API · 001 Transacciones
+  version: 0.1.0
+  description: >
+    Contrato de la spec 001. Montos en CLP como enteros; fechas de dominio como YYYY-MM-DD.
+    Los mensajes de error son los textos de spec.md, en español.
+servers:
+  - url: http://localhost:3000/api
+tags:
+  - name: accounts
+  - name: categories
+  - name: cycles
+  - name: transactions
+
+paths:
+  /accounts:
+    get:
+      tags: [accounts]
+      operationId: listAccounts
+      responses:
+        '200':
+          description: Cuentas con su saldo derivado
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Account' } }
+    post:
+      tags: [accounts]
+      operationId: createAccount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateAccount' }
+      responses:
+        '201': { $ref: '#/components/responses/Account' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /accounts/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [accounts]
+      operationId: renameAccount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RenameAccount' }
+      responses:
+        '200': { $ref: '#/components/responses/Account' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [accounts]
+      operationId: deleteAccount
+      responses:
+        '204': { description: Borrada }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /categories:
+    get:
+      tags: [categories]
+      operationId: listCategories
+      responses:
+        '200':
+          description: Categorías
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Category' } }
+    post:
+      tags: [categories]
+      operationId: createCategory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateCategory' }
+      responses:
+        '201': { $ref: '#/components/responses/Category' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /categories/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [categories]
+      operationId: updateCategory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateCategory' }
+      responses:
+        '200': { $ref: '#/components/responses/Category' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [categories]
+      operationId: deleteCategory
+      responses:
+        '204': { description: Borrada }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /cycles:
+    get:
+      tags: [cycles]
+      operationId: listCycles
+      description: Todos los ciclos, del más reciente al más antiguo.
+      responses:
+        '200':
+          description: Ciclos
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Cycle' } }
+
+  /cycles/open:
+    get:
+      tags: [cycles]
+      operationId: getOpenCycle
+      responses:
+        '200': { $ref: '#/components/responses/Cycle' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /cycles/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [cycles]
+      operationId: getCycle
+      responses:
+        '200': { $ref: '#/components/responses/Cycle' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /cycles/{id}/transactions:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [cycles]
+      operationId: listCycleTransactions
+      description: Transacciones del ciclo, por fecha descendente.
+      responses:
+        '200':
+          description: Transacciones
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Transaction' } }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /cycles/{id}/reopen:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [cycles]
+      operationId: reopenCycle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Reason' }
+      responses:
+        '200': { $ref: '#/components/responses/Cycle' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /cycles/{id}/close:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [cycles]
+      operationId: closeReopenedCycle
+      responses:
+        '200': { $ref: '#/components/responses/Cycle' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /cycles/{id}/undo-salary:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [cycles]
+      operationId: undoSalary
+      description: >
+        Deshace el abono que abrió el ciclo abierto {id}. Devuelve el ciclo anterior, que vuelve
+        a estar abierto.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Reason' }
+      responses:
+        '200': { $ref: '#/components/responses/Cycle' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /salaries:
+    post:
+      tags: [cycles]
+      operationId: registerSalary
+      description: >
+        Sin ciclo abierto, abre el primero. Con ciclo abierto, lo cierra y abre el siguiente en
+        una sola operación.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterSalary' }
+      responses:
+        '201':
+          description: Ciclo abierto y, si corresponde, el que se cerró
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SalaryRegistered' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /salaries/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [cycles]
+      operationId: editSalary
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EditSalary' }
+      responses:
+        '200': { $ref: '#/components/responses/Cycle' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /transactions:
+    post:
+      tags: [transactions]
+      operationId: createTransaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTransaction' }
+      responses:
+        '201': { $ref: '#/components/responses/Transaction' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /transactions/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [transactions]
+      operationId: updateTransaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateTransaction' }
+      responses:
+        '200': { $ref: '#/components/responses/Transaction' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [transactions]
+      operationId: deleteTransaction
+      description: No borra sueldos (usar undo-salary).
+      responses:
+        '204': { description: Borrada }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+
+  responses:
+    Account:
+      description: Cuenta
+      content: { application/json: { schema: { $ref: '#/components/schemas/Account' } } }
+    Category:
+      description: Categoría
+      content: { application/json: { schema: { $ref: '#/components/schemas/Category' } } }
+    Cycle:
+      description: Ciclo
+      content: { application/json: { schema: { $ref: '#/components/schemas/Cycle' } } }
+    Transaction:
+      description: Transacción
+      content: { application/json: { schema: { $ref: '#/components/schemas/Transaction' } } }
+    Error:
+      description: Error de dominio
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  schemas:
+    IsoDate:
+      type: string
+      format: date
+      pattern: '^\d{4}-\d{2}-\d{2}$'
+      examples: ['2026-11-28']
+    Amount:
+      type: integer
+      minimum: 1
+      description: CLP, entero, sin decimales
+      examples: [1500000]
+    Currency:
+      type: string
+      enum: [CLP]
+    Group:
+      type: string
+      enum: [needs, wants, savings]
+      description: needs = Necesidades, wants = Deseos, savings = Ahorro
+    Period:
+      type: string
+      enum: [monthly, biweekly, weekly]
+    CycleStatus:
+      type: string
+      enum: [open, closed, reopened]
+    Note:
+      type: [string, 'null']
+
+    Error:
+      type: object
+      required: [statusCode, code, message]
+      properties:
+        statusCode: { type: integer }
+        code:
+          type: string
+          enum:
+            - INVALID_AMOUNT
+            - DATE_IN_FUTURE
+            - INVALID_DATE
+            - NO_OPEN_CYCLE
+            - DATE_BEFORE_OPEN_CYCLE
+            - DATE_OUTSIDE_CYCLE
+            - CYCLE_CLOSED
+            - CATEGORY_REQUIRED
+            - INCOME_HAS_NO_CATEGORY
+            - SAME_ACCOUNT
+            - GROUP_REQUIRED
+            - NAME_REQUIRED
+            - DUPLICATE_NAME
+            - HAS_TRANSACTIONS
+            - SALARY_DATE_NOT_AFTER_CYCLE_START
+            - SALARY_DATE_LOCKED
+            - SALARY_NOT_DELETABLE
+            - TRANSACTIONS_BEFORE_DATE
+            - REASON_REQUIRED
+            - REOPENED_CYCLE_EXISTS
+            - NO_PREVIOUS_CYCLE
+            - CYCLE_NOT_OPEN
+            - CYCLE_NOT_CLOSED
+            - CYCLE_NOT_REOPENED
+            - NOT_FOUND
+        message:
+          type: string
+          examples: ['El monto debe ser un número entero mayor que 0']
+
+    Account:
+      type: object
+      required: [id, name, initialBalance, balance, currency, transactionCount]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        initialBalance: { type: integer }
+        balance: { type: integer, description: Saldo derivado (FR-002); puede ser negativo }
+        currency: { $ref: '#/components/schemas/Currency' }
+        transactionCount: { type: integer, minimum: 0 }
+    CreateAccount:
+      type: object
+      required: [name, initialBalance]
+      properties:
+        name: { type: string, minLength: 1 }
+        initialBalance: { type: integer }
+    RenameAccount:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1 }
+
+    Category:
+      type: object
+      required: [id, name, group, transactionCount]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        group: { $ref: '#/components/schemas/Group' }
+        transactionCount: { type: integer, minimum: 0 }
+    CreateCategory:
+      type: object
+      required: [name, group]
+      properties:
+        name: { type: string, minLength: 1 }
+        group: { $ref: '#/components/schemas/Group' }
+    UpdateCategory:
+      type: object
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1 }
+        group: { $ref: '#/components/schemas/Group' }
+
+    CycleEvent:
+      type: object
+      required: [type, date, reason]
+      properties:
+        type: { type: string, enum: [reopened, closed-again, salary-undone] }
+        date: { $ref: '#/components/schemas/IsoDate' }
+        reason: { type: [string, 'null'] }
+    Cycle:
+      type: object
+      required:
+        [id, status, startDate, period, expectedNextDate, endDate, salary, totals, history]
+      properties:
+        id: { type: string }
+        status: { $ref: '#/components/schemas/CycleStatus' }
+        startDate: { $ref: '#/components/schemas/IsoDate' }
+        period: { $ref: '#/components/schemas/Period' }
+        expectedNextDate: { $ref: '#/components/schemas/IsoDate' }
+        endDate:
+          oneOf:
+            - { $ref: '#/components/schemas/IsoDate' }
+            - { type: 'null' }
+        salary:
+          type: object
+          required: [transactionId, amount, accountId]
+          properties:
+            transactionId: { type: string }
+            amount: { $ref: '#/components/schemas/Amount' }
+            accountId: { type: string }
+        totals:
+          type: object
+          required: [expenses, incomes]
+          properties:
+            expenses: { type: integer, minimum: 0 }
+            incomes: { type: integer, minimum: 0, description: Ingresos aparte del sueldo }
+        history:
+          type: array
+          items: { $ref: '#/components/schemas/CycleEvent' }
+    RegisterSalary:
+      type: object
+      required: [amount, date, accountId]
+      properties:
+        amount: { description: Se valida como Amount; otro valor responde INVALID_AMOUNT }
+        date: { $ref: '#/components/schemas/IsoDate' }
+        accountId: { type: string }
+        period: { $ref: '#/components/schemas/Period' }
+        note: { $ref: '#/components/schemas/Note' }
+    SalaryRegistered:
+      type: object
+      required: [openCycle, closedCycle]
+      properties:
+        openCycle: { $ref: '#/components/schemas/Cycle' }
+        closedCycle:
+          oneOf:
+            - { $ref: '#/components/schemas/Cycle' }
+            - { type: 'null' }
+    EditSalary:
+      type: object
+      minProperties: 1
+      properties:
+        amount: { description: Se valida como Amount }
+        accountId: { type: string }
+        date: { $ref: '#/components/schemas/IsoDate' }
+    Reason:
+      type: object
+      description: Sin motivo (ausente o vacío) responde 422 REASON_REQUIRED desde el dominio.
+      properties:
+        reason: { type: string }
+
+    Transaction:
+      type: object
+      required: [id, type, amount, currency, date, cycleId, note]
+      properties:
+        id: { type: string }
+        type: { type: string, enum: [salary, expense, income, transfer] }
+        amount: { $ref: '#/components/schemas/Amount' }
+        currency: { $ref: '#/components/schemas/Currency' }
+        date: { $ref: '#/components/schemas/IsoDate' }
+        cycleId: { type: string }
+        accountId: { type: string, description: salary, expense, income }
+        categoryId: { type: string, description: solo expense }
+        group: { $ref: '#/components/schemas/Group' }
+        fromAccountId: { type: string, description: solo transfer }
+        toAccountId: { type: string, description: solo transfer }
+        note: { $ref: '#/components/schemas/Note' }
+    CreateTransaction:
+      type: object
+      required: [type, amount, date]
+      description: >
+        expense requiere accountId y categoryId; income requiere accountId y prohíbe categoryId;
+        transfer requiere fromAccountId y toAccountId distintos. salary no se crea por acá.
+      properties:
+        type: { type: string, enum: [expense, income, transfer] }
+        amount: { description: Se valida como Amount; otro valor responde INVALID_AMOUNT }
+        date: { $ref: '#/components/schemas/IsoDate' }
+        accountId: { type: string }
+        categoryId: { type: string }
+        fromAccountId: { type: string }
+        toAccountId: { type: string }
+        note: { $ref: '#/components/schemas/Note' }
+    UpdateTransaction:
+      type: object
+      minProperties: 1
+      properties:
+        amount: { description: Se valida como Amount }
+        date: { $ref: '#/components/schemas/IsoDate' }
+        accountId: { type: string }
+        categoryId: { type: string }
+        fromAccountId: { type: string }
+        toAccountId: { type: string }
+        note: { $ref: '#/components/schemas/Note' }

@@ -1,34 +1,19 @@
 <!--
 Sync Impact Report
 ==================
-Version: (plantilla sin ratificar) → 1.0.0
-Bump: MAJOR inicial. Primera ratificación: reemplaza todos los placeholders de la plantilla.
+Version: 1.0.0 → 1.0.1
+Bump: PATCH. Aclaración sin cambio de reglas.
 
-Principios (placeholder → título):
-- [PRINCIPLE_1_NAME] → I. Naturaleza del producto
-- [PRINCIPLE_2_NAME] → II. Independencia de IA (NON-NEGOTIABLE)
-- [PRINCIPLE_3_NAME] → III. Reglas de dominio inmutables
-- [PRINCIPLE_4_NAME] → IV. Privacidad: datos ficticios (NON-NEGOTIABLE)
-- [PRINCIPLE_5_NAME] → V. Paridad de entornos y contrato
-- (nuevo) VI. Simplicidad
-- (nuevo) VII. SDD + BDD + TDD, tests primero (NON-NEGOTIABLE)
-- (nuevo) VIII. Comportamiento del agente
-- (nuevo) IX. Diseño: una sola fuente visual (DESIGN.md)
+Modificado:
+- Fuera de alcance (v1): "varias fuentes de ingreso" ahora explica qué es el sueldo ancla
+  (abre y cierra ciclos, base del 50-30-20) y qué es un ingreso extra (transacción del ciclo
+  que sube el saldo, sin abrir ni cerrar ciclos ni entrar al reparto).
 
-Secciones:
-- [SECTION_2_NAME] → Stack y persistencia
-- [SECTION_3_NAME] → Flujo de desarrollo y calidad
-- Agregada: Fuera de alcance (v1)
-- Gobernanza: completada (enmiendas, semver, cumplimiento)
-- Eliminadas: ninguna
+Principios: sin cambios. Secciones agregadas o eliminadas: ninguna.
 
-Plantillas dependientes (no se modifican en este comando; leen la constitución en runtime):
-- ⚠ .specify/templates/tasks-template.md: dice "Tests are OPTIONAL". En este proyecto los
-  tests son obligatorios (principio VII); la constitución prevalece.
-- ✅ .specify/templates/plan-template.md: "Constitution Check" toma sus gates de este archivo.
-- ✅ .specify/templates/spec-template.md: escenarios Given/When/Then compatibles con el ID
-  @NNN-USn-En exigido en Flujo de desarrollo y calidad.
-- ✅ AGENTS.md: sus referencias a los principios VIII y IX coinciden con esta numeración.
+Plantillas y specs:
+- ✅ specs/001-transacciones: ingresos extra ya cumplen la aclaración (US3, FR de ingresos).
+- ✅ .specify/templates/*: sin cambios.
 
 TODOs diferidos: ninguno.
 -->
@@ -282,8 +267,10 @@ a romper lo anterior.
 ## Fuera de alcance (v1)
 
 Multi-moneda, multiusuario, auth (entra con el deploy público), apps móviles, conexión a
-bancos, varias fuentes de ingreso (v1 tiene un sueldo ancla), arrastrar el remanente de un
-ciclo al siguiente e IA en runtime (principio II).
+bancos, varias fuentes de ingreso (v1 tiene un sueldo ancla: solo el sueldo abre y cierra
+ciclos y es la base del reparto 50-30-20; un ingreso extra, como un reembolso o una venta, es
+una transacción del ciclo que sube el saldo, no abre ni cierra un ciclo y no entra al reparto),
+arrastrar el remanente de un ciclo al siguiente e IA en runtime (principio II).
 
 ## Gobernanza
 
@@ -293,4 +280,4 @@ ciclo al siguiente e IA en runtime (principio II).
 - **Cumplimiento**: `/speckit-plan` lo verifica en su Constitution Check y `/speckit-analyze`
   marca como CRITICAL cualquier conflicto con un MUST.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-11-23
+**Version**: 1.0.1 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-11-23

@@ -194,8 +194,8 @@ agrega encima.
     aviso, no un error (principios III y IX). Gana la constitución: se corrige el texto de
     DESIGN.md para mover "Over Budget" a la línea de "Cycle Warning" (ámbar) y se vuelve a
     correr el lint. Es un cambio menor (documentación, sin tokens nuevos), con commit propio
-    `docs(design)`. **Pendiente: que el usuario confirme el carril** (constitución, Dos
-    carriles).
+    `docs(design)`. Carril confirmado por el usuario el 2026-11-28 (constitución, Dos
+    carriles); DESIGN.md ya corregido.
   - "Hero Cycle Card · Disponible Real del Ciclo" de DESIGN.md descuenta cuentas fijas
     pendientes; la 002 muestra "Disponible para gastar" = sueldo − ahorro apartado (FR-004). Las
     cuentas pendientes no están en ninguna spec: no se construyen (principio VIII). No es choque:

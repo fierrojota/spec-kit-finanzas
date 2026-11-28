@@ -172,8 +172,8 @@ The palette delivers strict semantic meaning to eliminate ambiguity across finan
 
 ### Status & Balance Diagnostics
 - **Positive Balance / Income Added:** `#059669` (Emerald 600).
-- **Cycle Warning / Approaching Limit:** `#D97706` (Amber 600) with `#FFFBEB` background.
-- **Overdraft / Over Budget / Critical Outflow:** `#DC2626` (Red 600) with `#FEF2F2` background.
+- **Cycle Warning / Approaching Limit / Over Budget:** `#D97706` (Amber 600) with `#FFFBEB` background. Going over a group cap is a warning, never an error (constitution, principles III and IX).
+- **Overdraft / Critical Outflow:** `#DC2626` (Red 600) with `#FEF2F2` background.
 
 ## Typography
 

@@ -1,0 +1,262 @@
+openapi: 3.1.0
+info:
+  title: spec-kit-finanzas API · 002 Presupuesto 50-30-20
+  version: 0.2.0
+  description: >
+    Contrato de la spec 002. Es acumulativo: se combina con specs/001-transacciones/contracts/openapi.yaml
+    (research R9). Una operación con el mismo método y ruta reemplaza a la de la 001; los
+    components se unen y los $ref a #/components/... resuelven sobre el contrato combinado
+    (IsoDate, Group, CycleStatus, Transaction, Error y CreateTransaction/UpdateTransaction
+    vienen de la 001). Montos en CLP como enteros.
+servers:
+  - url: http://localhost:3000/api
+tags:
+  - name: budget
+  - name: transactions
+
+paths:
+  /cycles/open/budget:
+    get:
+      tags: [budget]
+      operationId: getOpenCycleBudget
+      description: >
+        Presupuesto del ciclo abierto. Sin ciclo abierto responde 404 NO_OPEN_CYCLE con el
+        mensaje "Abre el ciclo registrando tu sueldo" (FR-014).
+      responses:
+        '200': { $ref: '#/components/responses/Budget' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /cycles/{id}/budget:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [budget]
+      operationId: getCycleBudget
+      description: Presupuesto de cualquier ciclo, abierto, cerrado o reabierto (FR-013).
+      responses:
+        '200': { $ref: '#/components/responses/Budget' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /budget-settings:
+    get:
+      tags: [budget]
+      operationId: getBudgetSettings
+      description: Porcentajes vigentes; 50/30/20 si nunca se cambiaron (FR-003).
+      responses:
+        '200': { $ref: '#/components/responses/BudgetSettings' }
+    put:
+      tags: [budget]
+      operationId: updateBudgetSettings
+      description: >
+        Cambia los porcentajes. Aplica a la configuración y al ciclo abierto, en una transacción;
+        los ciclos cerrados y el reabierto conservan los suyos (FR-008). Valores inválidos
+        responden 422 INVALID_PERCENTAGE; una suma distinta de 100, 422 PERCENTAGES_SUM.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateBudgetSettings' }
+      responses:
+        '200': { $ref: '#/components/responses/BudgetSettings' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  # Operaciones de la 001 que cambian: la respuesta agrega budgetAlerts (research R8).
+  /transactions:
+    post:
+      tags: [transactions]
+      operationId: createTransaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTransaction' }
+      responses:
+        '201': { $ref: '#/components/responses/TransactionSaved' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /transactions/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [transactions]
+      operationId: updateTransaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateTransaction' }
+      responses:
+        '200': { $ref: '#/components/responses/TransactionSaved' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [transactions]
+      operationId: deleteTransaction
+      description: Sin cambios respecto de la 001; no devuelve avisos.
+      responses:
+        '204': { description: Borrada }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+components:
+  responses:
+    Budget:
+      description: Presupuesto del ciclo
+      content: { application/json: { schema: { $ref: '#/components/schemas/Budget' } } }
+    BudgetSettings:
+      description: Porcentajes vigentes
+      content: { application/json: { schema: { $ref: '#/components/schemas/Percentages' } } }
+    TransactionSaved:
+      description: Transacción guardada, con los avisos de los grupos que tocó
+      content: { application/json: { schema: { $ref: '#/components/schemas/TransactionSaved' } } }
+
+  schemas:
+    Percentage:
+      type: integer
+      minimum: 0
+      maximum: 100
+    Percentages:
+      type: object
+      required: [needs, wants, savings]
+      description: Suman 100.
+      properties:
+        needs: { $ref: '#/components/schemas/Percentage' }
+        wants: { $ref: '#/components/schemas/Percentage' }
+        savings: { $ref: '#/components/schemas/Percentage' }
+    UpdateBudgetSettings:
+      type: object
+      required: [needs, wants, savings]
+      description: >
+        Cada valor se valida en el dominio: un decimal, un string o un número fuera de 0–100
+        responde INVALID_PERCENTAGE ("Cada porcentaje debe ser un número entero entre 0 y 100").
+      properties:
+        needs: {}
+        wants: {}
+        savings: {}
+
+    GroupBudget:
+      type: object
+      required: [group, percentage, cap, spent, remaining]
+      properties:
+        group: { $ref: '#/components/schemas/Group' }
+        percentage: { $ref: '#/components/schemas/Percentage' }
+        cap: { type: integer, minimum: 0, description: Tope del grupo (FR-001, FR-002) }
+        spent: { type: integer, minimum: 0, description: Suma de gastos del grupo en el ciclo (FR-009) }
+        remaining: { type: integer, description: cap − spent; puede ser negativo (FR-010) }
+
+    BudgetAlert:
+      type: object
+      required: [kind, group, amount, tone, message]
+      properties:
+        kind:
+          type: string
+          enum: [over-cap, savings-over-cap, needs-over-half]
+          description: >
+            over-cap = necesidades o deseos sobre su tope; savings-over-cap = ahorro sobre su
+            tope; needs-over-half = señal de necesidades sobre 50 % del sueldo.
+        group: { $ref: '#/components/schemas/Group' }
+        amount:
+          type: integer
+          minimum: 1
+          description: Exceso sobre el tope; en needs-over-half, lo gastado en necesidades.
+        tone:
+          type: string
+          enum: [warning, positive]
+          description: positive solo en savings-over-cap (sin estilo de advertencia).
+        message:
+          type: string
+          examples:
+            - Te pasaste del tope de Deseos por $15.000
+            - Ahorraste $20.000 más de lo planeado
+            - Necesidades supera el 50 % del sueldo ($780.000 de $1.500.000)
+
+    BudgetCycle:
+      type: object
+      required: [id, status, startDate, expectedNextDate, endDate]
+      properties:
+        id: { type: string }
+        status: { $ref: '#/components/schemas/CycleStatus' }
+        startDate: { $ref: '#/components/schemas/IsoDate' }
+        expectedNextDate: { $ref: '#/components/schemas/IsoDate' }
+        endDate:
+          oneOf:
+            - { $ref: '#/components/schemas/IsoDate' }
+            - { type: 'null' }
+
+    Budget:
+      type: object
+      required:
+        [cycle, salary, percentages, groups, savingsSetAside, availableToSpend, alerts]
+      properties:
+        cycle: { $ref: '#/components/schemas/BudgetCycle' }
+        salary: { type: integer, minimum: 1 }
+        percentages: { $ref: '#/components/schemas/Percentages' }
+        groups:
+          type: array
+          minItems: 3
+          maxItems: 3
+          description: En orden needs, wants, savings.
+          items: { $ref: '#/components/schemas/GroupBudget' }
+        savingsSetAside: { type: integer, minimum: 0, description: Tope de ahorro (FR-004) }
+        availableToSpend:
+          type: integer
+          minimum: 0
+          description: salary − savingsSetAside (FR-004)
+        alerts:
+          type: array
+          description: Avisos de tope en orden needs, wants, savings; la señal al final.
+          items: { $ref: '#/components/schemas/BudgetAlert' }
+
+    TransactionSaved:
+      allOf:
+        - { $ref: '#/components/schemas/Transaction' }
+        - type: object
+          required: [budgetAlerts]
+          properties:
+            budgetAlerts:
+              type: array
+              description: >
+                Avisos vigentes de los grupos que tocó la operación; [] en ingresos y
+                transferencias (research R8).
+              items: { $ref: '#/components/schemas/BudgetAlert' }
+
+    Error:
+      type: object
+      required: [statusCode, code, message]
+      description: >
+        Reemplaza al Error de la 001 solo para sumar los códigos nuevos al enum
+        (INVALID_PERCENTAGE, PERCENTAGES_SUM). Es el único schema que la 002 redefine.
+      properties:
+        statusCode: { type: integer }
+        code:
+          type: string
+          enum:
+            - INVALID_AMOUNT
+            - DATE_IN_FUTURE
+            - INVALID_DATE
+            - NO_OPEN_CYCLE
+            - DATE_BEFORE_OPEN_CYCLE
+            - DATE_OUTSIDE_CYCLE
+            - CYCLE_CLOSED
+            - CATEGORY_REQUIRED
+            - INCOME_HAS_NO_CATEGORY
+            - SAME_ACCOUNT
+            - GROUP_REQUIRED
+            - NAME_REQUIRED
+            - DUPLICATE_NAME
+            - HAS_TRANSACTIONS
+            - SALARY_DATE_NOT_AFTER_CYCLE_START
+            - SALARY_DATE_LOCKED
+            - SALARY_NOT_DELETABLE
+            - TRANSACTIONS_BEFORE_DATE
+            - REASON_REQUIRED
+            - REOPENED_CYCLE_EXISTS
+            - NO_PREVIOUS_CYCLE
+            - CYCLE_NOT_OPEN
+            - CYCLE_NOT_CLOSED
+            - CYCLE_NOT_REOPENED
+            - NOT_FOUND
+            - INVALID_PERCENTAGE
+            - PERCENTAGES_SUM
+        message: { type: string }

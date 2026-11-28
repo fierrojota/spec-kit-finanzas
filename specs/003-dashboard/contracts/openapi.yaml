@@ -1,0 +1,143 @@
+openapi: 3.1.0
+info:
+  title: spec-kit-finanzas API · 003 Dashboard del ciclo
+  version: 0.3.0
+  description: >
+    Contrato de la spec 003. Es acumulativo: se combina con los de la 001 y la 002 (research R9
+    de la 002). Solo agrega rutas y schemas; no reemplaza operaciones ni redefine Error. Los
+    $ref a #/components/... resuelven sobre el contrato combinado (Id, Group, IsoDate, Error,
+    BudgetCycle y BudgetAlert vienen de la 001 y la 002). Montos en CLP como enteros; % como
+    enteros redondeados hacia abajo. La lista de ciclos es listCycles de la 001.
+servers:
+  - url: http://localhost:3000/api
+tags:
+  - name: dashboard
+
+paths:
+  /cycles/open/dashboard:
+    get:
+      tags: [dashboard]
+      operationId: getOpenCycleDashboard
+      description: >
+        Dashboard del ciclo abierto. Sin ciclo abierto responde 404 NO_OPEN_CYCLE con el mensaje
+        "Abre el ciclo registrando tu sueldo" (FR-011).
+      responses:
+        '200': { $ref: '#/components/responses/Dashboard' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /cycles/{id}/dashboard:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [dashboard]
+      operationId: getCycleDashboard
+      description: >
+        Dashboard de cualquier ciclo, abierto, cerrado o reabierto (FR-010). progress es null
+        si el ciclo no está abierto (FR-013).
+      responses:
+        '200': { $ref: '#/components/responses/Dashboard' }
+        '404': { $ref: '#/components/responses/Error' }
+
+components:
+  responses:
+    Dashboard:
+      description: Dashboard del ciclo
+      content: { application/json: { schema: { $ref: '#/components/schemas/Dashboard' } } }
+
+  schemas:
+    ExecutedPercent:
+      description: Entero redondeado hacia abajo; puede pasar de 100. null = tope $0 ("Sin tope").
+      oneOf:
+        - { type: integer, minimum: 0 }
+        - { type: 'null' }
+
+    SalaryShare:
+      type: object
+      required: [amount, percentOfSalary]
+      properties:
+        amount: { type: integer, minimum: 0 }
+        percentOfSalary: { type: integer, minimum: 0 }
+
+    CategoryExecution:
+      type: object
+      required: [categoryId, name, spent, percent]
+      properties:
+        categoryId: { type: string }
+        name: { type: string, description: Nombre actual de la categoría }
+        spent: { type: integer, minimum: 1 }
+        percent:
+          $ref: '#/components/schemas/ExecutedPercent'
+          description: Sobre el tope del grupo (FR-007). No es un tope ni genera avisos (FR-009).
+
+    GroupExecution:
+      type: object
+      required: [group, cap, spent, executedPercent, categories]
+      properties:
+        group: { $ref: '#/components/schemas/Group' }
+        cap: { type: integer, minimum: 0 }
+        spent: { type: integer, minimum: 0 }
+        executedPercent: { $ref: '#/components/schemas/ExecutedPercent' }
+        categories:
+          type: array
+          description: >
+            Solo categorías con gastos en el ciclo, de mayor a menor gastado y, a igual gastado,
+            por nombre (FR-007). Agrupadas por el grupo guardado en cada gasto (FR-008).
+          items: { $ref: '#/components/schemas/CategoryExecution' }
+
+    CycleProgress:
+      type: object
+      required: [status, day, totalDays, daysLeft, expectedNextDate, dayLabel, nextPaymentLabel]
+      properties:
+        status:
+          type: string
+          enum: [in-progress, due-today, overdue]
+        day: { type: integer, minimum: 1 }
+        totalDays:
+          oneOf:
+            - { type: integer, minimum: 1 }
+            - { type: 'null' }
+        daysLeft:
+          oneOf:
+            - { type: integer, minimum: 1 }
+            - { type: 'null' }
+        expectedNextDate: { $ref: '#/components/schemas/IsoDate' }
+        dayLabel:
+          type: string
+          examples: ['Día 8 de 30', 'Día 34']
+        nextPaymentLabel:
+          type: string
+          examples:
+            - Faltan 23 días para el próximo abono (estimado)
+            - El abono estimado es hoy
+            - El abono estimado era el 28-12-2026
+
+    Dashboard:
+      type: object
+      required: [cycle, salary, otherIncome, spent, saved, groups, alerts, progress]
+      properties:
+        cycle: { $ref: '#/components/schemas/BudgetCycle' }
+        salary: { type: integer, minimum: 1 }
+        otherIncome:
+          type: integer
+          minimum: 0
+          description: Suma de ingresos extra del ciclo; no entra al reparto (FR-006).
+        spent:
+          $ref: '#/components/schemas/SalaryShare'
+          description: Gastado = necesidades + deseos (FR-002).
+        saved:
+          $ref: '#/components/schemas/SalaryShare'
+          description: Ahorrado = ahorro (FR-002).
+        groups:
+          type: array
+          minItems: 3
+          maxItems: 3
+          description: En orden needs, wants, savings.
+          items: { $ref: '#/components/schemas/GroupExecution' }
+        alerts:
+          type: array
+          description: Los mismos avisos y señal del presupuesto de la 002 (FR-005).
+          items: { $ref: '#/components/schemas/BudgetAlert' }
+        progress:
+          description: Solo en el ciclo abierto; null en cerrados y reabiertos (FR-013).
+          oneOf:
+            - { $ref: '#/components/schemas/CycleProgress' }
+            - { type: 'null' }

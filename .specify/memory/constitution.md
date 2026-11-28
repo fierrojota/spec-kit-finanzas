@@ -1,19 +1,21 @@
 <!--
 Sync Impact Report
 ==================
-Version: 1.0.0 → 1.0.1
-Bump: PATCH. Aclaración sin cambio de reglas.
+Version: 1.0.1 → 1.0.2
+Bump: PATCH. Aclaración sin cambio de reglas: define cómo se trata en la Parada 1 un escenario
+que verifica que algo no cambia o no aparece.
 
 Modificado:
-- Fuera de alcance (v1): "varias fuentes de ingreso" ahora explica qué es el sueldo ancla
-  (abre y cierra ciclos, base del 50-30-20) y qué es un ingreso extra (transacción del ciclo
-  que sube el saldo, sin abrir ni cerrar ciclos ni entrar al reparto).
+- Flujo de desarrollo y calidad › Doble ciclo por slice › paso 1 (Rojo de afuera): agrega el
+  "escenario de guarda" y exige que los steps verifiquen su `Dado` y el éxito de su `Cuando`.
 
 Principios: sin cambios. Secciones agregadas o eliminadas: ninguna.
 
 Plantillas y specs:
-- ✅ specs/001-transacciones: ingresos extra ya cumplen la aclaración (US3, FR de ingresos).
 - ✅ .specify/templates/*: sin cambios.
+- ⚠ specs/002-presupuesto/tasks.md: T045, T063 y T080 cuentan guardas (hallazgo C1 de
+  /speckit-analyze); se actualiza en el mismo cambio.
+- ✅ specs/001-transacciones: sin escenarios de guarda detectados que cambien su Parada 1.
 
 TODOs diferidos: ninguno.
 -->
@@ -218,6 +220,14 @@ internas.
 1. **Rojo de afuera (BDD).** Los `.feature` del slice se escriben primero y se corren: MUST
    fallar por la razón correcta (falta la funcionalidad, no un error de compilación ni de
    configuración).
+   - **Escenario de guarda.** Un escenario que solo verifica que algo no cambia o no aparece
+     (por ejemplo, "un ingreso no cambia el presupuesto" o "restante $0, sin aviso") puede
+     pasar en este paso si ese comportamiento ya existe por un slice anterior. El agente MUST
+     listarlo aparte en la Parada 1 como guarda, con el motivo por el que pasa y el slice en
+     que nació ese comportamiento. Los demás escenarios del slice MUST fallar igual.
+   - No es guarda un escenario que pasa porque sus steps no verifican nada: el `Dado` MUST
+     verificar el estado que la spec describe, y el `Cuando` MUST confirmar que la acción tuvo
+     éxito, salvo que el escenario espere un rechazo.
 2. **🛑 Parada 1: escenarios en rojo.** El agente MUST detenerse y mostrar cada `.feature`, el
    escenario de la spec que cubre y la salida en rojo. No escribe código de producción hasta
    recibir un "sigue".
@@ -280,4 +290,4 @@ arrastrar el remanente de un ciclo al siguiente e IA en runtime (principio II).
 - **Cumplimiento**: `/speckit-plan` lo verifica en su Constitution Check y `/speckit-analyze`
   marca como CRITICAL cualquier conflicto con un MUST.
 
-**Version**: 1.0.1 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-11-23
+**Version**: 1.0.2 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-11-27

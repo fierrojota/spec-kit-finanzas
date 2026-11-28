@@ -135,8 +135,9 @@ apps/web/src/
 ├── App.tsx                              ～ navegación Transacciones | Presupuesto (hash, sin router)
 ├── navigation/useHashScreen.ts          ＋
 ├── components/AlertBanner.tsx           ＋ tono warning (ámbar) o positive (verde ahorro)
+├── components/CycleSelector.tsx         ～ el de la 001 (features/cycle/), movido para usarlo en dos pantallas
 └── features/
-    ├── budget/                          ＋ BudgetScreen, CycleSelector, SetAsideSummary,
+    ├── budget/                          ＋ BudgetScreen, SetAsideSummary,
     │                                      AllocationBar, GroupCard, PercentagesForm
     └── transactions/TransactionForm.tsx ～ muestra `budgetAlerts` al guardar
 

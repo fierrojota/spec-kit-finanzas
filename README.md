@@ -2,7 +2,7 @@
 
 App de finanzas personales construida con [Spec Kit](https://github.com/github/spec-kit) y Claude Code, con método: primero las reglas y las specs, después los tests y recién al final el código.
 
-Es el repo de la serie de YouTube **«Del prototipo a una app real»**, de [@fierrojota](https://www.youtube.com/@fierrojota).
+Es el repo de la serie de YouTube **[«Del prototipo a una app real»](https://www.youtube.com/playlist?list=PLfvJiH1vO9Jo)**, de [@fierrojota](https://www.youtube.com/@fierrojota).
 
 > Todos los datos de este repo son ficticios. Si la usas, no pongas tus números reales en la IA.
 

@@ -1,0 +1,421 @@
+openapi: 3.1.0
+info:
+  title: spec-kit-finanzas API · 004 Recurrentes e importación CSV
+  version: 0.4.0
+  description: >
+    Contrato de la spec 004. Es acumulativo: se combina con los de la 001, la 002 y la 003
+    (research R9 de la 002). Agrega rutas y schemas, y redefine solo Error (códigos nuevos) y
+    Transaction (origin y recurringId). No reemplaza operaciones anteriores. Los $ref a
+    #/components/... resuelven sobre el contrato combinado (Id, IsoDate, Amount, Currency,
+    Period, Note, Error, BudgetAlert y Transaction vienen de specs anteriores). Montos en CLP
+    como enteros.
+servers:
+  - url: http://localhost:3000/api
+tags:
+  - name: recurrings
+  - name: imports
+
+paths:
+  /recurrings:
+    get:
+      tags: [recurrings]
+      operationId: listRecurrings
+      description: >
+        Activos por próxima fecha y, a igual fecha, por nombre; después los pausados y al final
+        los terminados (FR-010).
+      responses:
+        '200':
+          description: Recurrentes
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Recurring' }
+    post:
+      tags: [recurrings]
+      operationId: createRecurring
+      description: >
+        Crea un recurrente (FR-001). Si la fecha de inicio es hoy, procesa esa fecha antes de
+        responder, con las reglas de un movimiento anotado a mano (FR-003, Clarificación Q1).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateRecurring' }
+      responses:
+        '201': { $ref: '#/components/responses/Recurring' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /recurrings/pending:
+    get:
+      tags: [recurrings]
+      operationId: listPendingRecurrings
+      description: >
+        Pendientes del ciclo abierto: fechas de gastos recurrentes activos, desde hoy hasta el
+        día anterior al próximo abono estimado (FR-020). Sin ciclo abierto responde 404
+        NO_OPEN_CYCLE ("Abre el ciclo registrando tu sueldo").
+      responses:
+        '200':
+          description: Pendientes del ciclo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PendingRecurrings' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /recurrings/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [recurrings]
+      operationId: updateRecurring
+      description: >
+        Edita nombre, monto, cuenta, categoría y fecha de término de un recurrente activo o
+        pausado (FR-007). Terminado responde 409 RECURRING_ENDED (FR-010).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateRecurring' }
+      responses:
+        '200': { $ref: '#/components/responses/Recurring' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [recurrings]
+      operationId: deleteRecurring
+      description: Borra el recurrente; sus transacciones quedan (FR-009).
+      responses:
+        '204': { description: Borrado }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /recurrings/{id}/pause:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [recurrings]
+      operationId: pauseRecurring
+      description: Solo un activo (FR-008). Terminado responde 409 RECURRING_ENDED.
+      responses:
+        '200': { $ref: '#/components/responses/Recurring' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /recurrings/{id}/resume:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [recurrings]
+      operationId: resumeRecurring
+      description: >
+        Solo un pausado (FR-008). No procesa fechas: lo que venció en pausa no se registra.
+        Terminado responde 409 RECURRING_ENDED.
+      responses:
+        '200': { $ref: '#/components/responses/Recurring' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /imports/preview:
+    post:
+      tags: [imports]
+      operationId: previewImport
+      description: >
+        Lee el archivo y devuelve la vista previa, sin guardar nada (FR-014, Clarificación Q3).
+        Encabezado distinto de fecha;detalle;monto, archivo sin movimientos o con más de 500
+        filas responden 422 sin vista previa (FR-019).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PreviewImport' }
+      responses:
+        '200':
+          description: Vista previa
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ImportPreview' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /imports:
+    post:
+      tags: [imports]
+      operationId: confirmImport
+      description: >
+        Registra las filas seleccionadas en una sola operación: todas o ninguna (FR-018). Cada
+        fila se valida de nuevo; si una falla, responde el error de esa fila y no registra
+        nada.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConfirmImport' }
+      responses:
+        '201':
+          description: Movimientos registrados
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ImportResult' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+components:
+  responses:
+    Recurring:
+      description: Recurrente
+      content: { application/json: { schema: { $ref: '#/components/schemas/Recurring' } } }
+
+  schemas:
+    RecurringType:
+      type: string
+      enum: [expense, income]
+    RecurringStatus:
+      type: string
+      enum: [active, paused, ended]
+
+    Recurring:
+      type: object
+      required:
+        - id
+        - name
+        - type
+        - amount
+        - currency
+        - accountId
+        - categoryId
+        - period
+        - startDate
+        - endDate
+        - status
+        - nextDate
+        - notRegistered
+      properties:
+        id: { type: string }
+        name: { type: string }
+        type: { $ref: '#/components/schemas/RecurringType' }
+        amount: { $ref: '#/components/schemas/Amount' }
+        currency: { $ref: '#/components/schemas/Currency' }
+        accountId: { type: string }
+        categoryId: { type: [string, 'null'], description: Solo en expense }
+        period: { $ref: '#/components/schemas/Period' }
+        startDate: { $ref: '#/components/schemas/IsoDate' }
+        endDate:
+          oneOf:
+            - { $ref: '#/components/schemas/IsoDate' }
+            - { type: 'null' }
+        status: { $ref: '#/components/schemas/RecurringStatus' }
+        nextDate:
+          description: Próxima fecha por procesar; null si está pausado o terminado.
+          oneOf:
+            - { $ref: '#/components/schemas/IsoDate' }
+            - { type: 'null' }
+        notRegistered:
+          type: array
+          description: Fechas que las reglas de la 001 rechazaron, con el motivo (FR-006).
+          items:
+            type: object
+            required: [date, message]
+            properties:
+              date: { $ref: '#/components/schemas/IsoDate' }
+              message:
+                type: string
+                examples: ['La fecha es anterior al inicio del ciclo abierto (11-12-2026)']
+
+    CreateRecurring:
+      type: object
+      required: [name, type, amount, accountId, period, startDate]
+      description: >
+        expense requiere categoryId (CATEGORY_REQUIRED, "El gasto recurrente necesita una
+        categoría"); income lo prohíbe. startDate anterior a hoy responde START_DATE_IN_PAST;
+        endDate anterior a startDate, END_BEFORE_START.
+      properties:
+        name: { type: string, minLength: 1 }
+        type: { $ref: '#/components/schemas/RecurringType' }
+        amount: { description: Se valida como Amount; otro valor responde INVALID_AMOUNT }
+        accountId: { type: string }
+        categoryId: { type: string }
+        period: { $ref: '#/components/schemas/Period' }
+        startDate: { $ref: '#/components/schemas/IsoDate' }
+        endDate: { $ref: '#/components/schemas/IsoDate' }
+
+    UpdateRecurring:
+      type: object
+      minProperties: 1
+      description: Tipo, periodo y fecha de inicio no se editan. endDate null quita la fecha de término.
+      properties:
+        name: { type: string, minLength: 1 }
+        amount: { description: Se valida como Amount }
+        accountId: { type: string }
+        categoryId: { type: string }
+        endDate:
+          oneOf:
+            - { $ref: '#/components/schemas/IsoDate' }
+            - { type: 'null' }
+
+    PendingRecurrings:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          description: Ordenados por fecha y, a igual fecha, por nombre.
+          items:
+            type: object
+            required: [recurringId, name, date, amount]
+            properties:
+              recurringId: { type: string }
+              name: { type: string }
+              date: { $ref: '#/components/schemas/IsoDate' }
+              amount: { $ref: '#/components/schemas/Amount' }
+        total: { type: integer, minimum: 0 }
+
+    PreviewImport:
+      type: object
+      required: [accountId, content]
+      properties:
+        accountId: { type: string }
+        content:
+          type: string
+          description: Texto del archivo en UTF-8, con encabezado fecha;detalle;monto (FR-012).
+
+    ImportPreviewRow:
+      type: object
+      required: [line, date, detail, amount, type, status, code, message, selected]
+      properties:
+        line: { type: integer, minimum: 2 }
+        date:
+          oneOf:
+            - { $ref: '#/components/schemas/IsoDate' }
+            - { type: 'null' }
+        detail: { type: [string, 'null'] }
+        amount: { type: [integer, 'null'], minimum: 1, description: Valor absoluto }
+        type:
+          oneOf:
+            - { $ref: '#/components/schemas/RecurringType' }
+            - { type: 'null' }
+        status:
+          type: string
+          enum: [ready, error, duplicate]
+          description: duplicate se muestra como "Posible duplicado" (FR-017).
+        code: { type: [string, 'null'], description: Solo en error }
+        message:
+          type: [string, 'null']
+          examples: ['El monto debe ser un número entero mayor que 0']
+        selected: { type: boolean, description: true solo en ready }
+
+    ImportPreview:
+      type: object
+      required: [accountId, rows]
+      properties:
+        accountId: { type: string }
+        rows:
+          type: array
+          maxItems: 500
+          items: { $ref: '#/components/schemas/ImportPreviewRow' }
+
+    ConfirmImport:
+      type: object
+      required: [accountId, rows]
+      description: >
+        Solo las filas seleccionadas. Sin filas responde IMPORT_NOTHING_SELECTED; un gasto sin
+        categoryId, IMPORT_CATEGORY_REQUIRED ("Asigna una categoría a cada gasto").
+      properties:
+        accountId: { type: string }
+        rows:
+          type: array
+          items:
+            type: object
+            required: [date, amount]
+            properties:
+              date: { $ref: '#/components/schemas/IsoDate' }
+              detail: { $ref: '#/components/schemas/Note' }
+              amount:
+                type: integer
+                description: Con signo; negativo = gasto, positivo = ingreso.
+              categoryId: { type: string, description: Obligatorio en gastos; prohibido en ingresos }
+
+    ImportResult:
+      type: object
+      required: [transactions, budgetAlerts]
+      properties:
+        transactions:
+          type: array
+          items: { $ref: '#/components/schemas/Transaction' }
+        budgetAlerts:
+          type: array
+          description: Avisos vigentes de los grupos que tocó la importación (002, research R8).
+          items: { $ref: '#/components/schemas/BudgetAlert' }
+
+    Transaction:
+      type: object
+      description: >
+        Reemplaza al Transaction de la 001 solo para sumar origin y recurringId (research R6).
+      required: [id, type, amount, currency, date, cycleId, note, origin]
+      properties:
+        id: { type: string }
+        type: { type: string, enum: [salary, expense, income, transfer] }
+        amount: { $ref: '#/components/schemas/Amount' }
+        currency: { $ref: '#/components/schemas/Currency' }
+        date: { $ref: '#/components/schemas/IsoDate' }
+        cycleId: { type: string }
+        accountId: { type: string, description: salary, expense, income }
+        categoryId: { type: string, description: solo expense }
+        group: { $ref: '#/components/schemas/Group' }
+        fromAccountId: { type: string, description: solo transfer }
+        toAccountId: { type: string, description: solo transfer }
+        note: { $ref: '#/components/schemas/Note' }
+        origin:
+          type: string
+          enum: [manual, recurring, import]
+          description: Marca de origen (FR-005, FR-018).
+        recurringId: { type: string, description: Solo en origin recurring }
+
+    Error:
+      type: object
+      required: [statusCode, code, message]
+      description: >
+        Reemplaza al Error de la 002 solo para sumar los códigos nuevos de la 004 al enum
+        (research R8).
+      properties:
+        statusCode: { type: integer }
+        code:
+          type: string
+          enum:
+            - INVALID_AMOUNT
+            - DATE_IN_FUTURE
+            - INVALID_DATE
+            - NO_OPEN_CYCLE
+            - DATE_BEFORE_OPEN_CYCLE
+            - DATE_OUTSIDE_CYCLE
+            - CYCLE_CLOSED
+            - CATEGORY_REQUIRED
+            - INCOME_HAS_NO_CATEGORY
+            - SAME_ACCOUNT
+            - GROUP_REQUIRED
+            - NAME_REQUIRED
+            - DUPLICATE_NAME
+            - HAS_TRANSACTIONS
+            - SALARY_DATE_NOT_AFTER_CYCLE_START
+            - SALARY_DATE_LOCKED
+            - SALARY_NOT_DELETABLE
+            - TRANSACTIONS_BEFORE_DATE
+            - REASON_REQUIRED
+            - REOPENED_CYCLE_EXISTS
+            - NO_PREVIOUS_CYCLE
+            - CYCLE_NOT_OPEN
+            - CYCLE_NOT_CLOSED
+            - CYCLE_NOT_REOPENED
+            - NOT_FOUND
+            - INVALID_PERCENTAGE
+            - PERCENTAGES_SUM
+            - START_DATE_IN_PAST
+            - END_BEFORE_START
+            - RECURRING_ENDED
+            - RECURRING_NOT_ACTIVE
+            - RECURRING_NOT_PAUSED
+            - HAS_RECURRINGS
+            - IMPORT_BAD_FORMAT
+            - IMPORT_EMPTY
+            - IMPORT_TOO_MANY_ROWS
+            - IMPORT_NOTHING_SELECTED
+            - IMPORT_CATEGORY_REQUIRED
+        message: { type: string }
